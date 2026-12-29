@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: llm-integration
+
+
+server:
+  port: 8081
+
+
+llm:
+  api:
+    base-url: ${LLM_BASE_URL}
+    key: ${LLM_API_KEY}
+    model: ${LLM_MODEL}
