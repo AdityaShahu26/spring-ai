@@ -5,9 +5,13 @@ import com.springai.class02.controller.dto.ComplaintRequest;
 import com.springai.class02.controller.dto.ComplaintResponse;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,18 +21,20 @@ public class ReplyService {
 
     private static final Logger log = LoggerFactory.getLogger(ReplyService.class);
     private final ChatClient chatClient;
+    private final ChatClient chatClientSecondary;
 
     @Value("classpath:/prompts/system-prompt.st")
     private Resource resource;
 
-    public ReplyService(ChatClient.Builder builder){
-        this.chatClient = builder.build();
+    public ReplyService(@Qualifier("groqChatClient") ChatClient chatClient , @Qualifier("groqChatClientSecondary") ChatClient chatClientSecondary){
+        this.chatClient = chatClient;
+        this.chatClientSecondary = chatClientSecondary;
     }
 
-    public ComplaintResponse reply(ComplaintRequest request){
+    public ComplaintResponse reply(ComplaintRequest request , String provider){
 
 
-          ChatResponse content  = chatClient
+          ChatResponse content  =clientFor(provider)
                 .prompt()
                 .system(s -> s.text(resource)
                         .param("tone", request.tone())
@@ -37,7 +43,13 @@ public class ReplyService {
                 .call()
                 .chatResponse();
 
-          return new ComplaintResponse(content.getResult().getOutput().getText() , content.getMetadata().getModel(), content.getMetadata().getUsage().getPromptTokens() ,content.getMetadata().getUsage().getCompletionTokens() ,content.getResult().getMetadata().getFinishReason());
+
+          return new ComplaintResponse(
+                  content.getResult().getOutput().getText(),
+                  content.getMetadata().getModel(),
+                  content.getMetadata().getUsage().getPromptTokens() ,
+                  content.getMetadata().getUsage().getCompletionTokens() ,
+                  content.getResult().getMetadata().getFinishReason());
 
     }
 
@@ -59,4 +71,18 @@ public class ReplyService {
                  ;
 
     }
+
+    public ChatClient clientFor(String provider){
+
+        return switch (provider){
+            case "primary" -> chatClient;
+            case "secondary" -> chatClientSecondary;
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "provider must be primary or secondary");
+        };
+
+    }
+
+
+
 }

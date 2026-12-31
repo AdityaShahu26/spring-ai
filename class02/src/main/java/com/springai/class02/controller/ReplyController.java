@@ -24,9 +24,10 @@ public class ReplyController {
 
 
     @PostMapping
-    public ComplaintResponse reply(@Valid @RequestBody ComplaintRequest complaintRequest){
+    public ComplaintResponse reply(@RequestParam(defaultValue = "primary") String provider,
+                                   @Valid @RequestBody ComplaintRequest request){
 
-        return replyService.reply(complaintRequest);
+        return replyService.reply(request , provider);
 
     }
 
@@ -36,4 +37,5 @@ public class ReplyController {
         return replyService.stream(complaintRequest);
 
     }
+
 }
