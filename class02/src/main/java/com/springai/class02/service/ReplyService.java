@@ -16,6 +16,8 @@ import reactor.core.publisher.Flux;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.security.auth.callback.CallbackHandler;
+
 @Service
 public class ReplyService {
 
@@ -34,7 +36,28 @@ public class ReplyService {
     public ComplaintResponse reply(ComplaintRequest request , String provider){
 
 
-          ChatResponse content  =clientFor(provider)
+        ChatClient first = clientFor(provider);
+        ChatClient backup = (first == chatClient) ? chatClientSecondary : chatClient;
+
+        try{
+            return call(first,request);
+        } catch (RuntimeException ex ){
+            log.warn("{} model failed , trying the other one. Error : {}" , provider ,ex.toString());
+        }
+
+        try{
+            return call(backup,request);
+        }catch (RuntimeException ex){
+            log.warn("Both Model Failed " , ex);
+            throw  new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+    }
+
+
+    public ComplaintResponse call(ChatClient chatClient , ComplaintRequest request){
+
+        ChatResponse content  = chatClient
                 .prompt()
                 .system(s -> s.text(resource)
                         .param("tone", request.tone())
@@ -44,12 +67,12 @@ public class ReplyService {
                 .chatResponse();
 
 
-          return new ComplaintResponse(
-                  content.getResult().getOutput().getText(),
-                  content.getMetadata().getModel(),
-                  content.getMetadata().getUsage().getPromptTokens() ,
-                  content.getMetadata().getUsage().getCompletionTokens() ,
-                  content.getResult().getMetadata().getFinishReason());
+        return new ComplaintResponse(
+                content.getResult().getOutput().getText(),
+                content.getMetadata().getModel(),
+                content.getMetadata().getUsage().getPromptTokens() ,
+                content.getMetadata().getUsage().getCompletionTokens() ,
+                content.getResult().getMetadata().getFinishReason());
 
     }
 

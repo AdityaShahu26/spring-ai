@@ -17,7 +17,7 @@ public class AiConfig {
 
     @Primary
     @Bean("groqChatModel")
-    public ChatModel groqchatModel(@Value("${GROQ_API_KEY}") String apikey){
+    public ChatModel groqchatModel(@Value("${PRIMARY_GROQ_API_KEY:${GROQ_API_KEY}}") String apikey){
          OpenAiChatOptions openAiChatOptions =  OpenAiChatOptions.builder()
                 .baseUrl("https://api.groq.com/openai/v1")
                 .model("openai/gpt-oss-120b")

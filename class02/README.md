@@ -9,6 +9,7 @@ A Spring Boot and Spring AI API that writes replies to customer complaints, with
 - Request validation and record DTOs
 - Token usage and finish reason in the response
 - Streaming replies with `Flux<String>`
+- - Automatic fallback to the other model if a call fails (`/reply` endpoint)
 
 ## Run it
 Set the `GROQ_API_KEY` environment variable, along with any others referenced in `application.yml`, then run the main class. The app runs on port 8080.
